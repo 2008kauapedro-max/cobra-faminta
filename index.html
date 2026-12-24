@@ -710,36 +710,54 @@ function drawSnake(t) {
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   const m = pts.length, SK = skin(), turbo = G.t < G.turboUntil;
   if (turbo) { ctx.save(); ctx.globalAlpha = 0.35 + Math.sin(G.t * 20) * 0.15; line(64, '#ffe14d'); ctx.restore(); }
-  // corpo 3D: sombra no chão, contorno, lado escuro embaixo e luz vindo de cima (fica parecendo um tubinho redondo)
-  const off = (dx, dy, f) => { ctx.save(); ctx.translate(dx, dy); f(); ctx.restore(); };
-  off(5, 8, () => line(44, 'rgba(0,0,0,.22)'));
-  line(48, SK.out);
-  line(40, SK.dark);
-  off(-1.5, -2.5, () => {
-    line(34, SK.body);
-    ctx.lineCap = 'butt';
-    for (let k = 2; k < m; k += 2) { ctx.strokeStyle = SK.stripe; ctx.lineWidth = 34; ctx.beginPath(); ctx.moveTo(pts[k - 1][0], pts[k - 1][1]); ctx.lineTo(lerp(pts[k - 1][0], pts[k][0], 0.5), lerp(pts[k - 1][1], pts[k][1], 0.5)); ctx.stroke(); }
-    ctx.lineCap = 'round';
-  });
-  off(-4, -6.5, () => { ctx.globalAlpha = 0.32; line(18, SK.light); ctx.globalAlpha = 1; });
-  off(-6, -9.5, () => { ctx.globalAlpha = 0.55; line(6, '#fff'); ctx.globalAlpha = 1; });
-  // cabeça redondinha (luz sempre vindo de cima, mesmo virando)
-  const [hx, hy] = pts[0], dx = cx(b[0]) - cx(b[1]), dy = cy(b[0]) - cy(b[1]), a = Math.atan2(dy, dx);
-  ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(hx + 5, hy + 9, 27, 25, 0, 0, 6.283); ctx.fill();
-  ctx.save(); ctx.translate(hx, hy); ctx.rotate(a);
-  if (Math.sin(G.t * 3.1) > 0.6) { ctx.strokeStyle = '#e53935'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(24, 0); ctx.lineTo(38, 0); ctx.lineTo(44, -5); ctx.moveTo(38, 0); ctx.lineTo(44, 5); ctx.stroke(); }
-  const lx = -10 * Math.cos(a) - 12 * Math.sin(a), ly = 10 * Math.sin(a) - 12 * Math.cos(a);
-  ctx.fillStyle = SK.out; ctx.beginPath(); ctx.ellipse(2, 0, 29, 27, 0, 0, 6.283); ctx.fill();
-  const hg = ctx.createRadialGradient(lx, ly, 3, 0, 0, 30); hg.addColorStop(0, SK.light); hg.addColorStop(0.45, SK.head); hg.addColorStop(1, SK.dark);
-  ctx.fillStyle = hg; ctx.beginPath(); ctx.ellipse(2, 0, 25, 23, 0, 0, 6.283); ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.beginPath(); ctx.ellipse(lx * 0.9, ly * 0.9, 7, 5, Math.atan2(ly, lx), 0, 6.283); ctx.fill();
-  for (const sy of [-10, 10]) {
-    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(10, sy, 8.5, 0, 6.283); ctx.fill();
-    ctx.fillStyle = '#141414'; ctx.beginPath(); ctx.arc(12.5, sy, 5.5, 0, 6.283); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(10.5 + lx * 0.12, sy + ly * 0.12, 2.2, 0, 6.283); ctx.fill();
+  // corpo realista: sombra, volume em camadas (luz de cima), manchas nas costas, escamas e rabo afinando
+  const col = G.col, ch = Math.round(col.h), cs = Math.round(col.s), cl = col.l;
+  const hs = (d, al = 1) => `hsla(${ch},${cs}%,${clamp(cl + d, 4, 96)}%,${al})`;
+  const W0 = 40, T = Math.min(m - 2, Math.max(3, Math.min(9, Math.round(m * 0.22)))), cut = m - 1 - T;
+  const wAt = k => k <= cut ? 1 : 1 - 0.62 * Math.pow((k - cut) / T, 1.4);
+  const body = (w, style, dx, dy) => {
+    ctx.save(); ctx.translate(dx || 0, dy || 0); ctx.strokeStyle = style;
+    ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let k = 1; k <= cut; k++) ctx.lineTo(pts[k][0], pts[k][1]); ctx.stroke();
+    for (let k = Math.max(1, cut + 1); k < m; k++) { ctx.lineWidth = w * wAt(k); ctx.beginPath(); ctx.moveTo(pts[k - 1][0], pts[k - 1][1]); ctx.lineTo(pts[k][0], pts[k][1]); ctx.stroke(); }
+    ctx.restore();
+  };
+  body(W0, 'rgba(0,0,0,.24)', 5, 8);
+  body(W0, hs(-24)); body(W0 * 0.86, hs(-14), -1, -1.5); body(W0 * 0.7, hs(-6), -2, -3); body(W0 * 0.5, hs(1), -3, -4.5); body(W0 * 0.3, hs(8, 0.75), -4, -6); body(W0 * 0.12, hs(16, 0.5), -5, -7.5);
+  // desenho de losangos nas costas + pintinhas dos lados (tipo cascavel/píton)
+  for (let k = 1; k < m - 1; k++) {
+    const w = W0 * wAt(k), [px, py] = pts[k], [ax, ay] = pts[k - 1], [bx, by] = pts[k + 1], an = Math.atan2(ay - by, ax - bx);
+    ctx.save(); ctx.translate(px - 2, py - 3); ctx.rotate(an);
+    const L = 20 * Math.min(1, w / W0 + 0.2), Wd = w * 0.3;
+    ctx.beginPath(); ctx.moveTo(-L, 0); ctx.lineTo(0, -Wd); ctx.lineTo(L, 0); ctx.lineTo(0, Wd); ctx.closePath();
+    ctx.fillStyle = hs(-30, 0.62); ctx.fill(); ctx.strokeStyle = hs(20, 0.5); ctx.lineWidth = 2.2; ctx.stroke();
+    ctx.fillStyle = hs(-8, 0.55); ctx.beginPath(); ctx.moveTo(-L * 0.4, 0); ctx.lineTo(0, -Wd * 0.4); ctx.lineTo(L * 0.4, 0); ctx.lineTo(0, Wd * 0.4); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = hs(-32, 0.4); for (const sd of [-1, 1]) { ctx.beginPath(); ctx.ellipse(28 * 0.5, sd * w * 0.36, 5, w * 0.08, 0, 0, 6.283); ctx.fill(); }
+    ctx.restore();
   }
-  ctx.fillStyle = '#ff8fab'; ctx.globalAlpha = 0.65; for (const sy of [-18, 18]) { ctx.beginPath(); ctx.ellipse(-2, sy, 5, 3.5, 0, 0, 6.283); ctx.fill(); } ctx.globalAlpha = 1;
-  if (dead) { ctx.strokeStyle = '#111'; ctx.lineWidth = 3; for (const sy of [-10, 10]) { ctx.beginPath(); ctx.moveTo(6, sy - 6); ctx.lineTo(17, sy + 6); ctx.moveTo(17, sy - 6); ctx.lineTo(6, sy + 6); ctx.stroke(); } }
+  // escamas por cima de tudo
+  const SP = scalePat(); if (SP) { ctx.save(); ctx.globalAlpha = 0.6; body(W0 * 0.96, SP); ctx.restore(); }
+  // cabeça de cobra de verdade (formato de pá, olhos com pupila de fenda, narinas)
+  const [hx, hy] = pts[0], dx = cx(b[0]) - cx(b[1]), dy = cy(b[0]) - cy(b[1]), a = Math.atan2(dy, dx);
+  const lx = -10 * Math.cos(a) - 12 * Math.sin(a), ly = 10 * Math.sin(a) - 12 * Math.cos(a);
+  const hp = () => { ctx.beginPath(); ctx.moveTo(-16, -16); ctx.bezierCurveTo(-6, -25, 14, -24, 24, -13); ctx.bezierCurveTo(33, -5, 33, 5, 24, 13); ctx.bezierCurveTo(14, 24, -6, 25, -16, 16); ctx.closePath(); };
+  ctx.save(); ctx.translate(hx + 5, hy + 8); ctx.rotate(a); hp(); ctx.fillStyle = 'rgba(0,0,0,.24)'; ctx.fill(); ctx.restore();
+  ctx.save(); ctx.translate(hx, hy); ctx.rotate(a);
+  if (Math.sin(G.t * 3.1) > 0.6) { ctx.strokeStyle = '#c62828'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(28, 0); ctx.lineTo(44, 0); ctx.lineTo(51, -5); ctx.moveTo(44, 0); ctx.lineTo(51, 5); ctx.stroke(); }
+  hp(); const hg = ctx.createRadialGradient(lx, ly, 2, 2, 0, 34); hg.addColorStop(0, hs(12)); hg.addColorStop(0.5, hs(-4)); hg.addColorStop(1, hs(-26)); ctx.fillStyle = hg; ctx.fill();
+  ctx.save(); hp(); ctx.clip();
+  ctx.strokeStyle = hs(-30, 0.5); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-12, 0); ctx.lineTo(4, 0); ctx.moveTo(4, -7); ctx.quadraticCurveTo(14, 0, 4, 7); ctx.moveTo(4, -7); ctx.lineTo(-8, -10); ctx.moveTo(4, 7); ctx.lineTo(-8, 10); ctx.moveTo(14, -9); ctx.quadraticCurveTo(24, -4, 24, 0); ctx.quadraticCurveTo(24, 4, 14, 9); ctx.stroke();
+  if (SP) { ctx.globalAlpha = 0.35; ctx.fillStyle = SP; ctx.fillRect(-30, -30, 70, 60); ctx.globalAlpha = 1; }
+  ctx.restore();
+  for (const sy of [-15, 15]) {
+    ctx.fillStyle = hs(-32, 0.8); ctx.beginPath(); ctx.ellipse(10, sy * 1.02, 7, 5.6, 0, 0, 6.283); ctx.fill();
+    if (dead) { ctx.strokeStyle = '#111'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(6, sy - 4); ctx.lineTo(14, sy + 4); ctx.moveTo(14, sy - 4); ctx.lineTo(6, sy + 4); ctx.stroke(); continue; }
+    const eg = ctx.createRadialGradient(9, sy - 1, 0.5, 10, sy, 5.2); eg.addColorStop(0, '#ffe680'); eg.addColorStop(0.6, '#d9a21b'); eg.addColorStop(1, '#6b4a06');
+    ctx.fillStyle = eg; ctx.beginPath(); ctx.ellipse(10, sy, 5.6, 4.6, 0, 0, 6.283); ctx.fill();
+    ctx.fillStyle = '#0b0b0b'; ctx.beginPath(); ctx.ellipse(10.5, sy, 4.2, 1.2, 0, 0, 6.283); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.arc(9 + lx * 0.08, sy - 1.5 + ly * 0.05, 1.3, 0, 6.283); ctx.fill();
+    ctx.strokeStyle = hs(-34, 0.7); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(10, sy, 6.4, sy < 0 ? Math.PI * 1.05 : Math.PI * 0.05, sy < 0 ? Math.PI * 1.95 : Math.PI * 0.95); ctx.stroke();
+  }
+  ctx.fillStyle = 'rgba(0,0,0,.65)'; for (const sy of [-4.5, 4.5]) { ctx.beginPath(); ctx.ellipse(27, sy, 1.8, 1.1, sy * 0.08, 0, 6.283); ctx.fill(); }
   ctx.restore();
   // chapéu e nome da cobra ficam em cima da cabeça
   let top = hy - 26;
@@ -754,6 +772,19 @@ function setColor(c) { G.colT = { h: c[0], s: c[1], l: c[2] }; if (G.colT.s === 
 function skin() {
   const c = G.col, h = Math.round(c.h), s = Math.round(c.s), l = c.l;
   return { out: `hsl(${h},${s}%,${Math.max(7, l - 28)}%)`, body: `hsl(${h},${s}%,${l}%)`, stripe: `hsl(${h},${s}%,${Math.min(94, l + 12)}%)`, head: `hsl(${h},${s}%,${Math.max(10, l - 6)}%)`, dark: `hsl(${h},${s}%,${Math.max(8, l - 16)}%)`, light: `hsl(${h},${Math.max(0, s - 10)}%,${Math.min(96, l + 30)}%)` };
+}
+let SCALE_PAT = null;
+function scalePat() {
+  if (SCALE_PAT !== null) return SCALE_PAT;
+  try {
+    const c = document.createElement('canvas'); c.width = 12; c.height = 10; const t = c.getContext('2d');
+    for (const [ox, oy] of [[0, 0], [12, 0], [6, 5], [-6, 5], [18, 5], [0, 10], [12, 10]]) {
+      const g = t.createRadialGradient(ox - 1, oy - 1, 0.5, ox, oy, 6.2); g.addColorStop(0, 'rgba(255,255,255,.2)'); g.addColorStop(0.7, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,0,0,.45)');
+      t.fillStyle = g; t.beginPath(); t.arc(ox, oy, 6.2, 0, 6.283); t.fill();
+    }
+    SCALE_PAT = ctx.createPattern(c, 'repeat');
+  } catch (e) { SCALE_PAT = false; }
+  return SCALE_PAT;
 }
 const HATS = ['coroa', 'cartola', 'festa', 'bone', 'cowboy', 'mago'];
 function drawHat(t, x, y) {
