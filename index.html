@@ -106,8 +106,9 @@ try { const o = JSON.parse(localStorage.getItem('cobra_rank') || '{}'); for (con
 const FOLLOWED = new Set(); try { JSON.parse(localStorage.getItem('cobra_fol') || '[]').forEach(i => FOLLOWED.add(i)); } catch (e) { }
 const saveFol = () => { try { localStorage.setItem('cobra_fol', JSON.stringify([...FOLLOWED].slice(-5000))); } catch (e) { } };
 const LIKES = { n: 0, pop: -9 };
-const LIKERS = new Map(); try { const o = JSON.parse(localStorage.getItem('cobra_likers') || '{}'); for (const id in o) LIKERS.set(id, o[id]); } catch (e) { }
-let likSaveT = 0; const saveLikers = () => { try { localStorage.setItem('cobra_likers', JSON.stringify(Object.fromEntries(LIKERS))); } catch (e) { } };
+// ranking de curtidas é só da live atual (zera toda vez que abre o jogo ou aperta COMEÇAR); o de presentes fica salvo
+const LIKERS = new Map(); try { localStorage.removeItem('cobra_likers'); } catch (e) { }
+let likSaveT = 0; const saveLikers = () => { };
 const saveRank = () => { try { localStorage.setItem('cobra_rank', JSON.stringify(Object.fromEntries(RANK))); } catch (e) { } };
 function addRank(u, coins) { if (!u || u.id === '__host' || u.demo || !(coins > 0)) return; const r = RANK.get(u.id) || { name: u.name, pic: u.pic, c: 0 }; r.c += coins; r.name = u.name; if (u.pic) r.pic = u.pic; RANK.set(u.id, r); saveRank(); }
 
@@ -1231,7 +1232,7 @@ $('go').onclick = () => {
   Snd.init();
   const tt = $('sTt').value.trim().replace('@', ''), ek = $('sEk').value.trim(), chg = tt !== (CFG.tt || '') || ek !== (CFG.ek || '');
   CFG.tt = tt; CFG.ek = ek; saveCfg(); if (chg || Live.status !== 'on') { Live.wait = 3000; Live.connect(); }
-  started = true; $('start').classList.add('hidden');
+  started = true; $('start').classList.add('hidden'); LIKERS.clear(); LIKES.n = 0;
   if (G.demo) { endDemo(); respawn(false); }
   goFull();
   keepAwake();
