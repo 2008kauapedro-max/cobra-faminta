@@ -563,6 +563,7 @@ const Live = {
   handle(msg) {
     const ev = String(msg.event || msg.type || msg.eventName || '').toLowerCase();
     const d = msg.data || msg; const u = this.user(d);
+    if (ev === 'member' || ev === 'join') { if (!ACTIVE.has(u.id)) LURK.set(u.id, { u, t: G.t, called: -999 }); } else if (u.id !== 'anon') { ACTIVE.add(u.id); LURK.delete(u.id); }
     if (ev === 'gift') {
       const g = d.gift || {};
       const dia = Number(d.diamondCount ?? g.diamond_count ?? g.diamondCount ?? 1) || 1;
@@ -611,6 +612,23 @@ const CHATAP = new Map();
 function chatApple(u) {
   if (!u || u.id === 'anon' || G.demo) return false; const last = CHATAP.get(u.id) || -999; if (G.t - last < 60) return false; CHATAP.set(u.id, G.t);
   if (G.state === 'play') G.queue += 1; else G.pend = (G.pend || 0) + 1; REC.apples++; if (G.roundFeed) { const rf = G.roundFeed.get(u.id) || { u, n: 0 }; rf.n += 1; rf.u = u; G.roundFeed.set(u.id, rf); } return true;
+}
+// quem entrou e está só assistindo: chama pelo nome na tela
+const LURK = new Map(), ACTIVE = new Set(); let CALL = null, nextCall = 30;
+const CALLTXT = ['tá aí? comenta qualquer coisa e ganha 🍎', 'manda um "oi" no chat = +1 🍎', 'digite turbo pra cobra correr! ⚡', 'vota com 1 ou 2 quando aparecer a votação!', 'toca na tela ❤️ que cai maçã!'];
+function lurkTick() {
+  if (G.demo || !started || G.t < nextCall) return; nextCall = G.t + 22;
+  let best = null; for (const L of LURK.values()) { if (G.t - L.t < 25 || G.t - L.called < 180) continue; if (!best || L.called < best.called) best = L; }
+  if (!best) return; best.called = G.t; CALL = { u: best.u, t: G.t, txt: pick(CALLTXT) }; Snd.gift();
+  if (LURK.size > 300) LURK.delete(LURK.keys().next().value);
+}
+function drawCall() {
+  if (!CALL || G.t - CALL.t > 4) return; const age = G.t - CALL.t, a = Math.min(1, age * 6) * Math.min(1, (4 - age) * 3), sl = (1 - Math.min(1, age * 5)) * 60;
+  const x = BOX + 16 + sl, y = BOY + BS * 0.18, w = BS - 32; ctx.save(); ctx.globalAlpha = a;
+  pill(x, y, w, 96, 28, 'rgba(60,40,0,.95)', '#ffd23f'); const im = img(CALL.u.pic);
+  ctx.save(); ctx.beginPath(); ctx.arc(x + 50, y + 48, 32, 0, 6.283); ctx.clip(); if (im) ctx.drawImage(im, x + 18, y + 16, 64, 64); else { ctx.fillStyle = '#2d6cdf'; ctx.fillRect(x + 18, y + 16, 64, 64); ctx.fillStyle = '#fff'; ctx.font = `900 30px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(ini(CALL.u.name), x + 50, y + 50); } ctx.restore();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.font = `900 32px ${FONT}`; ctx.fillStyle = '#fff'; ctx.fillText(`👀 Ei, ${CALL.u.name}!`, x + 96, y + 32, w - 110);
+  ctx.font = `900 24px ${FONT}`; ctx.fillStyle = '#ffe9a0'; ctx.fillText(CALL.txt, x + 96, y + 68, w - 110); ctx.restore();
 }
 // boas-vindas com nome grande na tela
 const WELQ = []; let WEL = null;
@@ -1010,7 +1028,7 @@ function render(t) {
   drawMenu();
   ctx.restore();
   if (G.demo) { const dt = '🎬 DEMONSTRAÇÃO · DEMO'; ctx.font = `900 20px ${FONT}`; const tw = ctx.measureText(dt).width + 28; pill(BOX + BS - tw - 10, BOY + BS - 46, tw, 36, 18, 'rgba(60,10,45,.92)', '#ff4d9d'); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(dt, BOX + BS - 10 - tw / 2, BOY + BS - 27); }
-  drawSide(); drawRules(); drawKeys(); drawTapHint(); drawPoll(); drawWelcome();
+  drawSide(); drawRules(); drawKeys(); drawTapHint(); drawPoll(); drawWelcome(); drawCall();
   if (G.flash > 0) { ctx.fillStyle = `rgba(255,255,255,${G.flash * 0.5})`; ctx.fillRect(0, 0, W, H); }
 }
 
@@ -1198,7 +1216,7 @@ function drawDemoPanel(x, y, w, h) {
 // ================= LOOP =================
 let last = 0, started = false;
 function update(dt) {
-  G.t += dt; demoTick(); pollTick(); G.shake = Math.max(0, G.shake - dt * 2.5); G.flash = Math.max(0, G.flash - dt * 3);
+  G.t += dt; demoTick(); pollTick(); lurkTick(); G.shake = Math.max(0, G.shake - dt * 2.5); G.flash = Math.max(0, G.flash - dt * 3);
   for (const f of FX) { f.t += dt; f.x += f.vx * dt; f.y += f.vy * dt; if (!f.txt && !f.star) f.vy += 600 * dt; }
   for (let k = FX.length - 1; k >= 0; k--) if (FX[k].t >= FX[k].life) FX.splice(k, 1);
   { const c = G.col, t = G.colT, k = Math.min(1, dt * 10); let dh = ((t.h - c.h + 540) % 360) - 180; c.h = (c.h + dh * k + 360) % 360; c.s += (t.s - c.s) * k; c.l += (t.l - c.l) * k; }
