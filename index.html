@@ -117,6 +117,10 @@ const LIKES = { n: 0, pop: -9 };
 // ranking de curtidas é só da live atual (zera toda vez que abre o jogo ou aperta COMEÇAR); o de presentes fica salvo
 const LIKERS = new Map(); try { localStorage.removeItem('cobra_likers'); } catch (e) { }
 let likSaveT = 0; const saveLikers = () => { };
+// recoloca quem já tinha mandado presente e sumiu do ranking (roda 1 vez por aparelho)
+try { if (!localStorage.getItem('cobra_seed1')) { const key = n => String(n).toLowerCase().replace(/[^a-z0-9]/g, ''); const have = new Set([...RANK.values()].map(r => key(r.name)));
+  for (const [n, c] of [['🦖r.e.x.🦖', 1], ['mk', 1], ['ericksinho 01', 7]]) if (!have.has(key(n))) RANK.set('manual:' + key(n), { name: n, pic: '', c });
+  localStorage.setItem('cobra_rank', JSON.stringify(Object.fromEntries(RANK))); localStorage.setItem('cobra_seed1', '1'); } } catch (e) { }
 const saveRank = () => { try { localStorage.setItem('cobra_rank', JSON.stringify(Object.fromEntries(RANK))); } catch (e) { } };
 function addRank(u, coins) { if (!u || u.id === '__host' || u.demo || !(coins > 0)) return; const r = RANK.get(u.id) || { name: u.name, pic: u.pic, c: 0 }; r.c += coins; r.name = u.name; if (u.pic) r.pic = u.pic; RANK.set(u.id, r); saveRank(); }
 
