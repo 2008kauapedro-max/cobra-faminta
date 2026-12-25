@@ -629,10 +629,10 @@ function drawWelcome() {
 // votação no chat (de tempos em tempos)
 let POLL = null, nextPoll = 90;
 const POLLS = [
-  () => { const ks = Object.keys(COLORS).filter(k => COLORS[k][1] > 0), a = pick(ks); let b = pick(ks); while (b === a) b = pick(ks); return { q: '🎨 QUAL COR PRA COBRA?', en: 'WHICH COLOR?', o: [a, b], col: [a, b].map(k => `hsl(${COLORS[k][0]},${COLORS[k][1]}%,${COLORS[k][2]}%)`), apply: i => setColor(COLORS[[a, b][i]]) }; },
-  () => { const a = pick(HATS); let b = pick(HATS); while (b === a) b = pick(HATS); return { q: '🎩 QUAL CHAPÉU?', en: 'WHICH HAT?', o: [a, b], apply: i => { G.hat = [a, b][i]; } }; },
+  () => { const ks = Object.keys(COLORS).filter(k => COLORS[k][1] > 0), a = pick(ks); let b = pick(ks); while (b === a) b = pick(ks); return { q: '🎨 QUAL COR PRA COBRA?', en: 'WHICH COLOR?', o: ['cor ' + a, 'cor ' + b], col: [a, b].map(k => `hsl(${COLORS[k][0]},${COLORS[k][1]}%,${COLORS[k][2]}%)`), apply: i => setColor(COLORS[[a, b][i]]) }; },
+  () => { const a = pick(HATS); let b = pick(HATS); while (b === a) b = pick(HATS); return { q: '🎩 QUAL CHAPÉU?', en: 'WHICH HAT?', o: ['chapéu ' + a, 'chapéu ' + b], apply: i => { G.hat = [a, b][i]; } }; },
   () => ({ q: '🍎 QUAL PRÊMIO?', en: 'WHICH PRIZE?', o: ['5 maçãs 🍎', 'maçã dourada 🌟'], apply: i => { if (i === 0) G.queue += 5; else spawnGold('chat'); } }),
-  () => ({ q: '⚡ LIGAR O TURBO?', en: 'TURBO ON?', o: ['SIM ⚡', 'NÃO 🐢'], apply: i => { if (i === 0) { G.turboUntil = G.t + 6; press('SHIFT', 6); } } }),
+  () => ({ q: '⚡ LIGAR O TURBO?', en: 'TURBO ON?', o: ['ligar o turbo ⚡', 'não ligar 🐢'], apply: i => { if (i === 0) { G.turboUntil = G.t + 6; press('SHIFT', 6); } } }),
 ];
 function pollTick() {
   if (G.demo || !started) return;
@@ -641,11 +641,14 @@ function pollTick() {
   if (POLL && POLL.done && G.t > POLL.hide) { POLL = null; nextPoll = G.t + rand(150, 210); }
 }
 function drawPoll() {
-  if (!POLL || POLL.done) return; const x = BOX + 20, w = BS - 40, y = BOY + BS - 320, h = 150, left = Math.max(0, Math.ceil(POLL.end - G.t)), tot = Math.max(1, POLL.v[0] + POLL.v[1]);
+  if (!POLL || POLL.done) return; const x = BOX + 20, w = BS - 40, y = BOY + BS - 350, h = 196, left = Math.max(0, Math.ceil(POLL.end - G.t)), tot = Math.max(1, POLL.v[0] + POLL.v[1]);
   pill(x, y, w, h, 24, 'rgba(20,12,45,.92)', '#ffd23f'); ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.font = `900 28px ${FONT}`; ctx.fillStyle = '#ffd23f'; ctx.fillText(`🗳️ ${POLL.q}`, x + 18, y + 28, w - 160);
   ctx.textAlign = 'right'; ctx.font = `900 24px ${FONT}`; ctx.fillStyle = '#fff'; ctx.fillText(`⏳ ${left}s`, x + w - 18, y + 28);
-  [0, 1].forEach(i => { const by = y + 58 + i * 44, bw = w - 36, k = POLL.v[i] / tot; pill(x + 18, by, bw, 36, 18, 'rgba(255,255,255,.1)', null); if (POLL.v[i]) pill(x + 18, by, Math.max(36, bw * k), 36, 18, POLL.col ? POLL.col[i] : i ? '#2d6cdf' : '#e53935', null);
-    ctx.textAlign = 'left'; ctx.font = `900 22px ${FONT}`; ctx.fillStyle = '#fff'; ctx.fillText(`digite ${i + 1} → ${POLL.o[i]}`, x + 32, by + 19, bw - 110); ctx.textAlign = 'right'; ctx.fillText(`${POLL.v[i]} voto(s)`, x + 18 + bw - 14, by + 19); });
+  ctx.textAlign = 'left'; ctx.font = `900 20px ${FONT}`; ctx.fillStyle = '#ffe9a0'; ctx.fillText('👉 mande SÓ O NÚMERO no chat · type just the number', x + 18, y + 60, w - 36);
+  [0, 1].forEach(i => { const by = y + 82 + i * 54, bw = w - 36, k = POLL.v[i] / tot; pill(x + 18, by, bw, 46, 23, 'rgba(255,255,255,.12)', null); if (POLL.v[i]) pill(x + 18, by, Math.max(46, bw * k), 46, 23, POLL.col ? POLL.col[i] : i ? '#2d6cdf' : '#e53935', null);
+    ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(x + 42, by + 23, 19, 0, 6.283); ctx.fill(); ctx.fillStyle = '#1a1200'; ctx.font = `30px ${FONT_T}`; ctx.textAlign = 'center'; ctx.fillText(String(i + 1), x + 42, by + 25);
+    ctx.textAlign = 'left'; ctx.font = `900 24px ${FONT}`; ctx.fillStyle = '#fff'; ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(0,0,0,.55)'; const t = `Para ${POLL.o[i]}, digite ${i + 1}`; ctx.strokeText(t, x + 72, by + 24, bw - 190); ctx.fillText(t, x + 72, by + 24, bw - 190);
+    ctx.textAlign = 'right'; ctx.font = `900 22px ${FONT}`; ctx.strokeText(`${POLL.v[i]} voto(s)`, x + 18 + bw - 14, by + 24); ctx.fillText(`${POLL.v[i]} voto(s)`, x + 18 + bw - 14, by + 24); });
 }
 // aviso de "toque na tela" de tempos em tempos
 function drawTapHint() {
