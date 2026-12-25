@@ -615,7 +615,7 @@ function chatApple(u) {
 }
 // quem entrou e está só assistindo: chama pelo nome na tela
 const LURK = new Map(), ACTIVE = new Set(); let CALL = null, nextCall = 30;
-const CALLTXT = ['tá aí? comenta qualquer coisa e ganha 🍎', 'manda um "oi" no chat = +1 🍎', 'digite turbo pra cobra correr! ⚡', 'vota com 1 ou 2 quando aparecer a votação!', 'toca na tela ❤️ que cai maçã!'];
+const CALLTXT = ['tá aí? comenta qualquer coisa e ganha 🍎', 'manda um "oi" no chat = +1 🍎', 'digite !turbo pra cobra correr ⚡', 'vota com 1 ou 2 quando aparecer a votação!', 'toca na tela ❤️ que cai maçã!'];
 function lurkTick() {
   if (G.demo || !started || G.t < nextCall) return; nextCall = G.t + 22;
   let best = null; for (const L of LURK.values()) { if (G.t - L.t < 25 || G.t - L.called < 180) continue; if (!best || L.called < best.called) best = L; }
@@ -641,7 +641,7 @@ function drawWelcome() {
   pill(-w / 2, -58, w, 116, 30, 'rgba(10,40,20,.92)', '#7CFC6A'); const im = img(WEL.u.pic);
   ctx.save(); ctx.beginPath(); ctx.arc(-w / 2 + 52, 0, 34, 0, 6.283); ctx.clip(); if (im) ctx.drawImage(im, -w / 2 + 18, -34, 68, 68); else { ctx.fillStyle = '#2d6cdf'; ctx.fillRect(-w / 2 + 18, -34, 68, 68); ctx.fillStyle = '#fff'; ctx.font = `900 34px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(ini(WEL.u.name), -w / 2 + 52, 2); } ctx.restore();
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.font = `900 34px ${FONT}`; ctx.fillStyle = '#fff'; ctx.fillText(t1, -w / 2 + 100, -16, w - 120);
-  ctx.font = `900 22px ${FONT}`; ctx.fillStyle = '#b9f5c0'; ctx.fillText('digite turbo, cor ou chapeu · comente = +1 🍎', -w / 2 + 100, 24, w - 120);
+  ctx.font = `900 22px ${FONT}`; ctx.fillStyle = '#b9f5c0'; ctx.fillText('digite !turbo, !cor ou !chapeu · comente = +1 🍎', -w / 2 + 100, 24, w - 120);
   ctx.restore();
 }
 // votação no chat (de tempos em tempos)
@@ -655,7 +655,7 @@ const POLLS = [
 function pollTick() {
   if (G.demo || !started) return;
   if (!POLL && G.t > nextPoll && G.state === 'play') { POLL = Object.assign(pick(POLLS)(), { end: G.t + 30, v: [0, 0], voted: new Set() }); Snd.gift(); }
-  if (POLL && G.t > POLL.end && !POLL.done) { POLL.done = true; const tot = POLL.v[0] + POLL.v[1]; if (tot > 0) { const i = POLL.v[0] >= POLL.v[1] ? 0 : 1; POLL.win = i; POLL.apply(i); banner('VOTAÇÃO: ' + String(POLL.o[i]).toUpperCase() + '!', `${tot} voto(s) · ${tot} vote(s)`, '#ffd23f'); } POLL.hide = G.t + 2; }
+  if (POLL && G.t > POLL.end && !POLL.done) { POLL.done = true; const tot = POLL.v[0] + POLL.v[1]; if (tot > 0) { const i = POLL.v[0] >= POLL.v[1] ? 0 : 1; POLL.win = i; POLL.apply(i); banner('VENCEU: ' + String(POLL.o[i]).toUpperCase() + '!', `${tot} voto(s) · ${tot} vote(s)`, '#ffd23f'); } POLL.hide = G.t + 2; }
   if (POLL && POLL.done && G.t > POLL.hide) { POLL = null; nextPoll = G.t + rand(150, 210); }
 }
 function drawPoll() {
@@ -670,7 +670,7 @@ function drawPoll() {
 }
 // aviso de "toque na tela" de tempos em tempos
 function drawTapHint() {
-  const T = performance.now() / 1000 % 45; if (T > 5 || G.state !== 'play' || (WEL && G.t - WEL.t < 2.6)) return; const a = Math.min(1, T * 4) * Math.min(1, (5 - T) * 3), p = 1 + Math.sin(T * 10) * 0.05;
+  const T = performance.now() / 1000 % 45; if (T > 5 || G.state !== 'play' || (WEL && G.t - WEL.t < 2.6) || G.banner) return; const a = Math.min(1, T * 4) * Math.min(1, (5 - T) * 3), p = 1 + Math.sin(T * 10) * 0.05;
   ctx.save(); ctx.globalAlpha = a; ctx.translate(BOX + BS / 2, BOY + BS * 0.42); ctx.scale(p, p); const t = `❤️ TOQUE NA TELA! ${CFG.lik} curtidas = 1 🍎`; ctx.font = `900 34px ${FONT}`; const w = ctx.measureText(t).width + 60;
   pill(-w / 2, -44, w, 102, 30, 'rgba(90,6,48,.96)', '#ff4d9d'); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, 0, -10); ctx.font = `900 24px ${FONT}`; ctx.fillStyle = '#ffd6e8'; ctx.fillText('TAP THE SCREEN · likes = apples', 0, 30); ctx.restore();
 }
@@ -998,8 +998,8 @@ function drawBanner() {
   const B = G.banner; if (!B) return; const age = G.t - B.born; if (age > 2.6) { G.banner = null; return; }
   const a = Math.min(1, age * 5) * Math.min(1, (2.6 - age) * 3);
   ctx.save(); ctx.globalAlpha = a; ctx.translate(W / 2, BY + R * CS / 2); const s = 0.7 + Math.min(1, age * 5) * 0.3; ctx.scale(s, s);
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `110px ${FONT_T}`; ctx.lineWidth = 14; ctx.strokeStyle = '#04160a'; ctx.strokeText(B.t, 0, 0); ctx.fillStyle = B.c; ctx.fillText(B.t, 0, 0);
-  ctx.font = `900 34px ${FONT}`; ctx.lineWidth = 8; ctx.strokeText(B.s, 0, 80); ctx.fillStyle = '#fff'; ctx.fillText(B.s, 0, 80); ctx.restore();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `110px ${FONT_T}`; ctx.lineWidth = 14; ctx.strokeStyle = '#04160a'; ctx.strokeText(B.t, 0, 0, C * CS - 80); ctx.fillStyle = B.c; ctx.fillText(B.t, 0, 0, C * CS - 80);
+  ctx.font = `900 34px ${FONT}`; ctx.lineWidth = 8; ctx.strokeText(B.s, 0, 80, C * CS - 80); ctx.fillStyle = '#fff'; ctx.fillText(B.s, 0, 80, C * CS - 80); ctx.restore();
 }
 function render(t) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
