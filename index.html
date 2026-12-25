@@ -132,13 +132,13 @@ const Snd = {
   tick() {
     if (!this.ok()) return; const ac = this.ac, t = ac.currentTime;
     const s = this.noise(0.035), f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = rand(2600, 4200); f.Q.value = 1.4;
-    const g = this.g(0.12); s.connect(f); f.connect(g); s.start(t);
-    const o = ac.createOscillator(), og = this.g(0.025); o.type = 'square'; o.frequency.setValueAtTime(rand(1500, 2100), t); og.gain.setValueAtTime(0.025 * CFG.vol, t); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.012); o.connect(og); o.start(t); o.stop(t + 0.02);
+    const g = this.g(0.06); s.connect(f); f.connect(g); s.start(t);
+    const o = ac.createOscillator(), og = this.g(0.012); o.type = 'square'; o.frequency.setValueAtTime(rand(1500, 2100), t); og.gain.setValueAtTime(0.012 * CFG.vol, t); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.012); o.connect(og); o.start(t); o.stop(t + 0.02);
   },
   eat() {
     if (!this.ok()) return; const ac = this.ac, t = ac.currentTime;
-    const o = ac.createOscillator(), g = this.g(0.25); o.type = 'triangle'; o.frequency.setValueAtTime(420, t); o.frequency.exponentialRampToValueAtTime(980, t + 0.08); g.gain.setValueAtTime(0.25 * CFG.vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12); o.connect(g); o.start(t); o.stop(t + 0.13);
-    const s = this.noise(0.06), f = ac.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 1500; const g2 = this.g(0.25); s.connect(f); f.connect(g2); s.start(t + 0.02);
+    const o = ac.createOscillator(), g = this.g(0.09); o.type = 'triangle'; o.frequency.setValueAtTime(420, t); o.frequency.exponentialRampToValueAtTime(980, t + 0.08); g.gain.setValueAtTime(0.09 * CFG.vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12); o.connect(g); o.start(t); o.stop(t + 0.13);
+    const s = this.noise(0.06), f = ac.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 1500; const g2 = this.g(0.08); s.connect(f); f.connect(g2); s.start(t + 0.02);
   },
   gift() {
     if (!this.ok()) return; const ac = this.ac, t = ac.currentTime;
