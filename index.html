@@ -71,6 +71,13 @@ canvas{width:100vw;height:auto;max-height:100vh;max-width:calc(100vh * 1080 / 11
 <label>Mostrar comentários do chat na tela <input type='checkbox' id='sChat'></label>
 <label>Meta de vitórias (fecha a live) <input type='number' id='sMeta' min='1' step='1'></label>
 <label>Endereço do TikFinity <input type='text' id='sWs'></label>
+<div style='margin:12px 0;padding:10px;border:1px solid #3a4a7a;border-radius:10px'>
+<b>👑 Ranking de presentes (adicionar ou corrigir na mão)</b>
+<label>Nome <input type='text' id='rName' placeholder='ex.: Rex' style='width:170px'></label>
+<label>Moedas <input type='number' id='rCoins' min='1' step='1' placeholder='ex.: 7'></label>
+<button id='rAdd'>➕ Adicionar no ranking</button>
+<div id='rList' style='margin-top:8px;font-size:14px'></div>
+</div>
 <button id='sSave'>Salvar</button><button class='alt' id='sClose'>Fechar</button><button class='alt' id='sReset'>Zerar vitórias e ranking</button>
 <small>Cada moeda do presente vira maçã. Presentes bônus dão maçãs extras: escreva nome=maçãs separados por vírgula (ex.: rosa=2, donut=35). A bomba é o nome do presente (ex.: GG) e arranca um pedaço do rabo da cobra. Deixe vazio pra desligar. No TikFinity, a conexão é automática pelo WebSocket (ws://localhost:21213/).</small>
 </div></div>
@@ -1219,6 +1226,7 @@ function frame(now) {
 // ================= UI =================
 const $ = id => document.getElementById(id);
 function openSettings() {
+  setTimeout(rankList, 0);
   $('sApd').value = CFG.apd; $('sFol').value = CFG.fol; $('sSha').value = CFG.sha; $('sLik').value = CFG.lik; $('sBomb').value = CFG.bomb; $('sBpct').value = CFG.bombPct; $('sApp').value = CFG.app; $('sBonus').value = CFG.bonus;
   $('sResp').value = CFG.resp; $('sFree').value = CFG.free; $('sSpd').value = CFG.spd; $('sVol').value = CFG.vol; $('sTickAll').checked = CFG.tickAll; $('sWs').value = CFG.ws;
   $('sTdur').value = CFG.tDur; $('sTcd').value = CFG.tCd; $('sHcd').value = CFG.hCd; $('sCcd').value = CFG.cCd; $('sChat').checked = CFG.chat; $('sMeta').value = CFG.meta;
@@ -1234,6 +1242,18 @@ $('sSave').onclick = () => {
   saveCfg(); if (chg) Live.connect(); $('settings').classList.add('hidden');
 };
 $('sClose').onclick = () => $('settings').classList.add('hidden');
+function rankList() {
+  const el = $('rList'); if (!el) return; const list = [...RANK.entries()].sort((a, b) => b[1].c - a[1].c);
+  el.innerHTML = list.length ? '' : '<i style="opacity:.7">ranking vazio</i>';
+  list.forEach(([id, r], k) => { const row = document.createElement('div'); row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 0;border-bottom:1px solid #26335a';
+    row.innerHTML = `<span>${k + 1}º ${String(r.name).replace(/</g, '')} — 🪙 ${Math.round(r.c)}</span>`; const b = document.createElement('button'); b.textContent = '✖'; b.className = 'alt'; b.style.cssText = 'padding:2px 10px;margin:0';
+    b.onclick = () => { RANK.delete(id); saveRank(); rankList(); }; row.appendChild(b); el.appendChild(row); });
+}
+$('rAdd').onclick = () => {
+  const name = $('rName').value.trim(), c = Math.round(Number($('rCoins').value)); if (!name || !(c > 0)) return;
+  const found = [...RANK.entries()].find(([id, r]) => gnorm(r.name) === gnorm(name)); if (found) found[1].c += c; else RANK.set('manual:' + gnorm(name), { name: shortName(name), pic: '', c });
+  saveRank(); $('rName').value = ''; $('rCoins').value = ''; rankList();
+};
 $('sReset').onclick = () => { REC.wins = 0; saveRec(); RANK.clear(); saveRank(); LIKERS.clear(); saveLikers(); $('sReset').textContent = 'Zerado!'; setTimeout(() => { $('sReset').textContent = 'Zerar vitórias e ranking'; }, 1500); };
 $('tClose').onclick = () => $('test').classList.add('hidden');
 const TU = () => { const n = pick(['pedrin_rl', 'bia.rocha', 'lucas.zl', 'nanda♡', 'gabiii', 'zé_do_rl']); return { uniqueId: n, nickname: n, id: n, name: n, pic: '' }; };
