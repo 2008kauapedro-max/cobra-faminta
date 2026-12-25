@@ -92,9 +92,10 @@ canvas{width:100vw;height:auto;max-height:100vh;max-width:calc(100vh * 1080 / 11
 <script>
 'use strict';
 // ================= CONFIG =================
-const DEF = { apd: 1, fol: 10, sha: 5, lik: 100, bomb: 'GG', bombPct: 30, app: 1.5, resp: 10, free: 40, bonus: 'rosa=2, rose=2, rosquinha=35, donut=35, doughnut=35', spd: 7, vol: 0.7, tickAll: false, tDur: 5, tCd: 30, hCd: 10, cCd: 0, chat: true, meta: 100, tt: '', ek: '', ws: 'ws://localhost:21213/' };
+const DEF = { apd: 1, fol: 10, sha: 5, lik: 50, bomb: 'GG', bombPct: 30, app: 1.5, resp: 10, free: 40, bonus: 'rosa=2, rose=2, rosquinha=35, donut=35, doughnut=35', spd: 7, vol: 0.7, tickAll: false, tDur: 5, tCd: 30, hCd: 10, cCd: 0, chat: true, meta: 100, tt: '', ek: '', ws: 'ws://localhost:21213/' };
 let CFG = Object.assign({}, DEF);
 try { Object.assign(CFG, JSON.parse(localStorage.getItem('cobra_cfg_v4') || '{}')); } catch (e) { }
+if (!CFG.lik50) { if (CFG.lik === 100) CFG.lik = 50; CFG.lik50 = 1; }
 if (CFG.bonus === 'rosa=2, rose=2, rosquinha=35, donut=35') CFG.bonus = DEF.bonus;
 const saveCfg = () => { try { localStorage.setItem('cobra_cfg_v4', JSON.stringify(CFG)); } catch (e) { } };
 let REC = { best: 0, deaths: 0, full: 0, apples: 0 };
@@ -564,7 +565,7 @@ const Live = {
     } else if (ev === 'chat' || ev === 'comment') {
       const txt = String(d.comment ?? d.message ?? d.text ?? '').trim(); if (txt) onChat(u, txt);
     } else if (ev === 'member' || ev === 'join') {
-      addLog(u, '👋 entrou · joined', 'join');
+      addLog(u, '👋 entrou · joined', 'join'); welcome(u);
     } else if (ev === 'like') {
       // curtidas da live toda vão enchendo a barra: a cada 100, cai 1 maçã (o crédito vai pra quem completou)
       const nl = Number(d.likeCount ?? d.count ?? 1) || 1; LIKES.n += nl; LIKES.pop = G.t;
@@ -589,7 +590,56 @@ function onChat(u, txt) {
   if (txt[0] === '!' && runCmd(u, txt)) return;
   // aceita sem o "!" também (o pessoal digita só "cor", "chapeu", "turbo")
   { const w = gnorm(txt).split(/\s+/); if (['cor', 'color', 'chapeu', 'chapéu', 'chap', 'hat', 'turbo'].includes(w[0]) && w.length <= 3 && runCmd(u, '!' + txt.trim())) return; }
-  if (CFG.chat) addLog(u, txt.length > 60 ? txt.slice(0, 58) + '…' : txt, 'chat');
+  if (POLL && POLL.end > G.t && /^\s*[12]\s*$/.test(txt)) { if (!POLL.voted.has(u.id)) { POLL.voted.add(u.id); POLL.v[+txt.trim() - 1]++; addLog(u, `🗳️ votou · voted ${txt.trim()}`, 'cmd'); } return; }
+  const got = chatApple(u);
+  if (CFG.chat) addLog(u, (txt.length > 52 ? txt.slice(0, 50) + '…' : txt) + (got ? '  +1🍎' : ''), 'chat');
+}
+// comentar ganha 1 maçã (1 vez por minuto por pessoa)
+const CHATAP = new Map();
+function chatApple(u) {
+  if (!u || u.id === 'anon' || G.demo) return false; const last = CHATAP.get(u.id) || -999; if (G.t - last < 60) return false; CHATAP.set(u.id, G.t);
+  if (G.state === 'play') G.queue += 1; else G.pend = (G.pend || 0) + 1; REC.apples++; if (G.roundFeed) { const rf = G.roundFeed.get(u.id) || { u, n: 0 }; rf.n += 1; rf.u = u; G.roundFeed.set(u.id, rf); } return true;
+}
+// boas-vindas com nome grande na tela
+const WELQ = []; let WEL = null;
+function welcome(u) { if (!u || u.id === 'anon' || G.demo && !u.demo) return; if (WELQ.length > 2) WELQ.shift(); WELQ.push(u); }
+function drawWelcome() {
+  if ((!WEL || G.t - WEL.t > 2.6) && WELQ.length) WEL = { u: WELQ.shift(), t: G.t }; if (!WEL || G.t - WEL.t > 2.6) return;
+  const age = G.t - WEL.t, a = Math.min(1, age * 6) * Math.min(1, (2.6 - age) * 4), sc = age < 0.2 ? 0.7 + age * 1.5 : 1, cx = BOX + BS / 2, cy = BOY + BS * 0.42;
+  ctx.save(); ctx.globalAlpha = a; ctx.translate(cx, cy); ctx.scale(sc, sc);
+  const t1 = `👋 BEM-VINDO(A), ${WEL.u.name}!`; ctx.font = `900 34px ${FONT}`; const w = Math.min(BS - 30, Math.max(ctx.measureText(t1).width, 520) + 110);
+  pill(-w / 2, -58, w, 116, 30, 'rgba(10,40,20,.92)', '#7CFC6A'); const im = img(WEL.u.pic);
+  ctx.save(); ctx.beginPath(); ctx.arc(-w / 2 + 52, 0, 34, 0, 6.283); ctx.clip(); if (im) ctx.drawImage(im, -w / 2 + 18, -34, 68, 68); else { ctx.fillStyle = '#2d6cdf'; ctx.fillRect(-w / 2 + 18, -34, 68, 68); ctx.fillStyle = '#fff'; ctx.font = `900 34px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText((WEL.u.name || '?')[0].toUpperCase(), -w / 2 + 52, 2); } ctx.restore();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.font = `900 34px ${FONT}`; ctx.fillStyle = '#fff'; ctx.fillText(t1, -w / 2 + 100, -16, w - 120);
+  ctx.font = `900 22px ${FONT}`; ctx.fillStyle = '#b9f5c0'; ctx.fillText('digite turbo, cor ou chapeu · comente = +1 🍎', -w / 2 + 100, 24, w - 120);
+  ctx.restore();
+}
+// votação no chat (de tempos em tempos)
+let POLL = null, nextPoll = 90;
+const POLLS = [
+  () => { const ks = Object.keys(COLORS).filter(k => COLORS[k][1] > 0), a = pick(ks); let b = pick(ks); while (b === a) b = pick(ks); return { q: '🎨 QUAL COR PRA COBRA?', en: 'WHICH COLOR?', o: [a, b], col: [a, b].map(k => `hsl(${COLORS[k][0]},${COLORS[k][1]}%,${COLORS[k][2]}%)`), apply: i => setColor(COLORS[[a, b][i]]) }; },
+  () => { const a = pick(HATS); let b = pick(HATS); while (b === a) b = pick(HATS); return { q: '🎩 QUAL CHAPÉU?', en: 'WHICH HAT?', o: [a, b], apply: i => { G.hat = [a, b][i]; } }; },
+  () => ({ q: '🍎 QUAL PRÊMIO?', en: 'WHICH PRIZE?', o: ['5 maçãs 🍎', 'maçã dourada 🌟'], apply: i => { if (i === 0) G.queue += 5; else spawnGold('chat'); } }),
+  () => ({ q: '⚡ LIGAR O TURBO?', en: 'TURBO ON?', o: ['SIM ⚡', 'NÃO 🐢'], apply: i => { if (i === 0) { G.turboUntil = G.t + 6; press('SHIFT', 6); } } }),
+];
+function pollTick() {
+  if (G.demo || !started) return;
+  if (!POLL && G.t > nextPoll && G.state === 'play') { POLL = Object.assign(pick(POLLS)(), { end: G.t + 30, v: [0, 0], voted: new Set() }); Snd.gift(); }
+  if (POLL && G.t > POLL.end && !POLL.done) { POLL.done = true; const tot = POLL.v[0] + POLL.v[1]; if (tot > 0) { const i = POLL.v[0] >= POLL.v[1] ? 0 : 1; POLL.win = i; POLL.apply(i); banner('VOTAÇÃO: ' + String(POLL.o[i]).toUpperCase() + '!', `${tot} voto(s) · ${tot} vote(s)`, '#ffd23f'); } POLL.hide = G.t + 2; }
+  if (POLL && POLL.done && G.t > POLL.hide) { POLL = null; nextPoll = G.t + rand(150, 210); }
+}
+function drawPoll() {
+  if (!POLL || POLL.done) return; const x = BOX + 20, w = BS - 40, y = BOY + BS - 320, h = 150, left = Math.max(0, Math.ceil(POLL.end - G.t)), tot = Math.max(1, POLL.v[0] + POLL.v[1]);
+  pill(x, y, w, h, 24, 'rgba(20,12,45,.92)', '#ffd23f'); ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.font = `900 28px ${FONT}`; ctx.fillStyle = '#ffd23f'; ctx.fillText(`🗳️ ${POLL.q}`, x + 18, y + 28, w - 160);
+  ctx.textAlign = 'right'; ctx.font = `900 24px ${FONT}`; ctx.fillStyle = '#fff'; ctx.fillText(`⏳ ${left}s`, x + w - 18, y + 28);
+  [0, 1].forEach(i => { const by = y + 58 + i * 44, bw = w - 36, k = POLL.v[i] / tot; pill(x + 18, by, bw, 36, 18, 'rgba(255,255,255,.1)', null); if (POLL.v[i]) pill(x + 18, by, Math.max(36, bw * k), 36, 18, POLL.col ? POLL.col[i] : i ? '#2d6cdf' : '#e53935', null);
+    ctx.textAlign = 'left'; ctx.font = `900 22px ${FONT}`; ctx.fillStyle = '#fff'; ctx.fillText(`digite ${i + 1} → ${POLL.o[i]}`, x + 32, by + 19, bw - 110); ctx.textAlign = 'right'; ctx.fillText(`${POLL.v[i]} voto(s)`, x + 18 + bw - 14, by + 19); });
+}
+// aviso de "toque na tela" de tempos em tempos
+function drawTapHint() {
+  const T = performance.now() / 1000 % 45; if (T > 5 || G.state !== 'play' || (WEL && G.t - WEL.t < 2.6)) return; const a = Math.min(1, T * 4) * Math.min(1, (5 - T) * 3), p = 1 + Math.sin(T * 10) * 0.05;
+  ctx.save(); ctx.globalAlpha = a; ctx.translate(BOX + BS / 2, BOY + BS * 0.42); ctx.scale(p, p); const t = `❤️ TOQUE NA TELA! ${CFG.lik} curtidas = 1 🍎`; ctx.font = `900 34px ${FONT}`; const w = ctx.measureText(t).width + 60;
+  pill(-w / 2, -34, w, 68, 34, 'rgba(110,10,60,.9)', '#ff4d9d'); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, 0, 2); ctx.font = `900 18px ${FONT}`; ctx.fillStyle = '#ffc2dd'; ctx.fillText('TAP THE SCREEN · likes = apples', 0, 50); ctx.restore();
 }
 function warnWait(u, what, secs) {
   const k = u.id + what, last = WARNED.get(k) ?? -99; if (G.t - last < 3) return; WARNED.set(k, G.t);
@@ -945,7 +995,7 @@ function render(t) {
   drawMenu();
   ctx.restore();
   if (G.demo) { const dt = '🎬 DEMONSTRAÇÃO · DEMO'; ctx.font = `900 20px ${FONT}`; const tw = ctx.measureText(dt).width + 28; pill(BOX + BS - tw - 10, BOY + BS - 46, tw, 36, 18, 'rgba(60,10,45,.92)', '#ff4d9d'); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(dt, BOX + BS - 10 - tw / 2, BOY + BS - 27); }
-  drawSide(); drawRules(); drawKeys();
+  drawSide(); drawRules(); drawKeys(); drawTapHint(); drawPoll(); drawWelcome();
   if (G.flash > 0) { ctx.fillStyle = `rgba(255,255,255,${G.flash * 0.5})`; ctx.fillRect(0, 0, W, H); }
 }
 
@@ -1133,7 +1183,7 @@ function drawDemoPanel(x, y, w, h) {
 // ================= LOOP =================
 let last = 0, started = false;
 function update(dt) {
-  G.t += dt; demoTick(); G.shake = Math.max(0, G.shake - dt * 2.5); G.flash = Math.max(0, G.flash - dt * 3);
+  G.t += dt; demoTick(); pollTick(); G.shake = Math.max(0, G.shake - dt * 2.5); G.flash = Math.max(0, G.flash - dt * 3);
   for (const f of FX) { f.t += dt; f.x += f.vx * dt; f.y += f.vy * dt; if (!f.txt && !f.star) f.vy += 600 * dt; }
   for (let k = FX.length - 1; k >= 0; k--) if (FX[k].t >= FX[k].life) FX.splice(k, 1);
   { const c = G.col, t = G.colT, k = Math.min(1, dt * 10); let dh = ((t.h - c.h + 540) % 360) - 180; c.h = (c.h + dh * k + 360) % 360; c.s += (t.s - c.s) * k; c.l += (t.l - c.l) * k; }
