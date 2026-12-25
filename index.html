@@ -650,7 +650,7 @@ function drawPoll() {
 function drawTapHint() {
   const T = performance.now() / 1000 % 45; if (T > 5 || G.state !== 'play' || (WEL && G.t - WEL.t < 2.6)) return; const a = Math.min(1, T * 4) * Math.min(1, (5 - T) * 3), p = 1 + Math.sin(T * 10) * 0.05;
   ctx.save(); ctx.globalAlpha = a; ctx.translate(BOX + BS / 2, BOY + BS * 0.42); ctx.scale(p, p); const t = `❤️ TOQUE NA TELA! ${CFG.lik} curtidas = 1 🍎`; ctx.font = `900 34px ${FONT}`; const w = ctx.measureText(t).width + 60;
-  pill(-w / 2, -34, w, 68, 34, 'rgba(110,10,60,.9)', '#ff4d9d'); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, 0, 2); ctx.font = `900 18px ${FONT}`; ctx.fillStyle = '#ffc2dd'; ctx.fillText('TAP THE SCREEN · likes = apples', 0, 50); ctx.restore();
+  pill(-w / 2, -44, w, 102, 30, 'rgba(90,6,48,.96)', '#ff4d9d'); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, 0, -10); ctx.font = `900 24px ${FONT}`; ctx.fillStyle = '#ffd6e8'; ctx.fillText('TAP THE SCREEN · likes = apples', 0, 30); ctx.restore();
 }
 function warnWait(u, what, secs) {
   const k = u.id + what, last = WARNED.get(k) ?? -99; if (G.t - last < 3) return; WARNED.set(k, G.t);
@@ -904,8 +904,8 @@ function drawRules() {
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     rows.forEach((r, k) => { ctx.font = `900 ${r[2] || 19}px ${FONT}`; ctx.fillStyle = r[1]; ctx.fillText(r[0], x + lw / 2, y + 26 + k * 32, lw - 20); });
   };
-  card(12, 'rgba(140,190,255,.55)', [['🎁 OUTROS PRESENTES', '#ffd23f', 20], ['OTHER GIFTS', '#c9d6ff', 15], ['🪙 1 moeda = 1 🍎', '#fff'], ['1 coin = 1 apple', '#a9b8da', 16], ['🌟 100+ 🪙 = maçã dourada', '#ffe9a0', 18], ['golden apple', '#a9b8da', 16]]);
-  card(W - 12 - lw, '#ff4d6d', [['💣 bomba = -3 pedaços', '#fff', 18], ['bomb = -3 pieces', '#a9b8da', 16], ['🧨 dinamite = -15% da cobra', '#fff', 18], ['dynamite = -15% snake', '#a9b8da', 16], [`➕ seguir = ${CFG.fol} 🍎`, '#7CFC6A', 18], [`follow = ${CFG.fol} apples`, '#a9b8da', 16]]);
+  card(12, 'rgba(140,190,255,.55)', [['🎁 OUTROS PRESENTES', '#ffd23f', 20], ['OTHER GIFTS', '#c9d6ff', 15], ['🪙 1 moeda = 1 🍎', '#fff'], ['1 coin = 1 apple', '#cfd8f0', 16], ['🌟 100+ 🪙 = maçã dourada', '#ffe9a0', 18], ['golden apple', '#cfd8f0', 16]]);
+  card(W - 12 - lw, '#ff4d6d', [['💣 bomba = -3 pedaços', '#fff', 18], ['bomb = -3 pieces', '#cfd8f0', 16], ['🧨 dinamite = -15% da cobra', '#fff', 18], ['dynamite = -15% snake', '#cfd8f0', 16], [`➕ seguir = ${CFG.fol} 🍎`, '#7CFC6A', 18], [`follow = ${CFG.fol} apples`, '#cfd8f0', 16]]);
 }
 function drawToasts() {
   while (TOASTS.length && G.t - TOASTS[0].born > 3.2) TOASTS.shift();
@@ -924,7 +924,7 @@ function drawToasts() {
     if (T.gift) {
       // presente que a pessoa mandou: imagem do presente + quantidade (x1, x2, x5...)
       const Gf = T.gift, bump = T.bump ? Math.max(0, 0.25 - (G.t - T.bump)) * 1.6 : 0;
-      ctx.font = `800 22px ${FONT}`; ctx.fillStyle = '#a9b8da'; ctx.fillText(`mandou · sent ${Gf.name}`, x + ax, y + 58, 260);
+      ctx.font = `800 22px ${FONT}`; ctx.fillStyle = '#cfd8f0'; ctx.fillText(`mandou · sent ${Gf.name}`, x + ax, y + 58, 260);
       if (Gf.bonus) { ctx.save(); ctx.translate(x + 470, y + 24); ctx.rotate(-0.06); pill(-92, -14, 92, 28, 14, '#ff9f1a', '#fff3c4'); ctx.fillStyle = '#3d1f00'; ctx.font = `900 18px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText('🔥 BONUS', -46, 1); ctx.restore(); }
       ctx.fillStyle = '#7CFC6A'; ctx.font = `900 24px ${FONT}`; ctx.textAlign = 'right'; ctx.fillStyle = T.unit === '🍎' || !T.unit ? '#7CFC6A' : T.unit === '⚡' ? '#ffe14d' : '#ff8a5c'; ctx.fillText(T.unit === '⚡' ? `+${T.n}s ⚡` : `+${T.n} ${T.unit || '🍎'}`, x + 470, y + 58);
       const gx = x + w - 190, gim = img(Gf.pic);
@@ -934,7 +934,7 @@ function drawToasts() {
       ctx.save(); ctx.translate(x + w - 20, y + 42); ctx.scale(1 + bump, 1 + bump); ctx.textAlign = 'right'; ctx.font = `48px ${FONT_T}`;
       ctx.lineWidth = 8; ctx.strokeStyle = '#3d1f00'; ctx.strokeText(`x${Gf.cnt}`, 0, 0); ctx.fillStyle = '#ffd23f'; ctx.fillText(`x${Gf.cnt}`, 0, 0); ctx.restore();
     } else {
-      ctx.font = `800 22px ${FONT}`; ctx.fillStyle = T.warn ? '#ffd08a' : '#a9b8da'; ctx.fillText(T.label, x + ax, y + 58, w - 180);
+      ctx.font = `800 22px ${FONT}`; ctx.fillStyle = T.warn ? '#ffd08a' : '#cfd8f0'; ctx.fillText(T.label, x + ax, y + 58, w - 180);
       ctx.textAlign = 'right'; ctx.font = `46px ${FONT_T}`; ctx.fillStyle = T.bomb ? '#ff6b6b' : '#ffd23f';
       ctx.fillText(T.bomb ? '💣' : T.goldT ? '🌟' : T.warn ? T.warn : `+${T.n} 🍎`, x + w - 22, y + 42);
     }
@@ -1066,7 +1066,7 @@ function drawRankBox(x, y, w, h, title, en, list, val, bg, border, empty) {
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillStyle = '#ffd23f'; ctx.font = `900 20px ${FONT}`; ctx.fillText(title, x + w / 2, y + 22, w - 16); ctx.fillStyle = '#d8c8f0'; ctx.font = `900 13px ${FONT}`; ctx.fillText(en, x + w / 2, y + 41);
   const top = list.sort((a, b) => b.c - a.c).slice(0, 3);
-  if (!top.length) { ctx.fillStyle = '#e8dcf8'; ctx.font = `800 17px ${FONT}`; ctx.fillText(empty[0], x + w / 2, y + 100); ctx.fillText('pra entrar aqui!', x + w / 2, y + 122); ctx.fillStyle = '#a99cc4'; ctx.font = `800 15px ${FONT}`; ctx.fillText(empty[1] + ' to join!', x + w / 2, y + 152); return; }
+  if (!top.length) { ctx.fillStyle = '#e8dcf8'; ctx.font = `800 17px ${FONT}`; ctx.fillText(empty[0], x + w / 2, y + 100); ctx.fillText('pra entrar aqui!', x + w / 2, y + 122); ctx.fillStyle = '#cdbfe6'; ctx.font = `800 15px ${FONT}`; ctx.fillText(empty[1] + ' to join!', x + w / 2, y + 152); return; }
   top.forEach((P, i) => {
     const ry = y + 54 + i * 52; pill(x + 8, ry, w - 16, 46, 14, i === 0 ? 'rgba(255,210,63,.18)' : 'rgba(255,255,255,.06)', ['#ffd23f', '#d9d9d9', '#d08a4a'][i]);
     ctx.textAlign = 'center'; ctx.font = `22px ${FONT}`; ctx.fillStyle = '#fff'; ctx.fillText(['🥇', '🥈', '🥉'][i], x + 28, ry + 24);
