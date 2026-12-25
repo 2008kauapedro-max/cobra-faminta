@@ -132,8 +132,8 @@ const Snd = {
   tick() {
     if (!this.ok()) return; const ac = this.ac, t = ac.currentTime;
     const s = this.noise(0.035), f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = rand(2600, 4200); f.Q.value = 1.4;
-    const g = this.g(0.55); s.connect(f); f.connect(g); s.start(t);
-    const o = ac.createOscillator(), og = this.g(0.12); o.type = 'square'; o.frequency.setValueAtTime(rand(1500, 2100), t); og.gain.setValueAtTime(0.12 * CFG.vol, t); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.012); o.connect(og); o.start(t); o.stop(t + 0.02);
+    const g = this.g(0.12); s.connect(f); f.connect(g); s.start(t);
+    const o = ac.createOscillator(), og = this.g(0.025); o.type = 'square'; o.frequency.setValueAtTime(rand(1500, 2100), t); og.gain.setValueAtTime(0.025 * CFG.vol, t); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.012); o.connect(og); o.start(t); o.stop(t + 0.02);
   },
   eat() {
     if (!this.ok()) return; const ac = this.ac, t = ac.currentTime;
