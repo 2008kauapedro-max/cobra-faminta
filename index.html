@@ -587,6 +587,8 @@ const CD = { cor: 0, chap: 0, turbo: 0 }, WARNED = new Map(), LOG = [];
 const HOST = { id: '__host', name: 'você', pic: '' };
 function onChat(u, txt) {
   if (txt[0] === '!' && runCmd(u, txt)) return;
+  // aceita sem o "!" também (o pessoal digita só "cor", "chapeu", "turbo")
+  { const w = gnorm(txt).split(/\s+/); if (['cor', 'color', 'chapeu', 'chapéu', 'chap', 'hat', 'turbo'].includes(w[0]) && w.length <= 3 && runCmd(u, '!' + txt.trim())) return; }
   if (CFG.chat) addLog(u, txt.length > 60 ? txt.slice(0, 58) + '…' : txt, 'chat');
 }
 function warnWait(u, what, secs) {
@@ -810,7 +812,17 @@ function drawHeader() {
   // linha 1: comandos do chat
   ctx.font = `900 20px ${FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#ffe9a0'; ctx.fillText('💬 DIGITE NO CHAT:', 14, 22); ctx.font = `900 16px ${FONT}`; ctx.fillStyle = '#c9d6ff'; ctx.fillText('TYPE IN CHAT:', 44, 42);
   const cx0 = 230, cg = 8, cw3 = (W - 12 - cx0 - cg * 2) / 3, cmds = [['🎨', '!cor', 'cor', CFG.cCd, 0], ['🎩', '!chapeu', 'chap', CFG.hCd, 0], ['⚡', '!turbo', 'turbo', CFG.tCd, CFG.tDur]];
-  cmds.forEach((c, k) => { const x = cx0 + k * (cw3 + cg); cmdChip(x, 8, cw3, 44, c[0], c[1], c[2], c[3], c[4]); CHIPS.push({ x, y: 8, w: cw3, h: 44, act: () => runCmd(HOST, c[1]) }); });
+  cmds.forEach((c, k) => { const x = cx0 + k * (cw3 + cg); hlWrap(k, x, 8, cw3, 44, 14, () => cmdChip(x, 8, cw3, 44, c[0], c[1], c[2], c[3], c[4])); CHIPS.push({ x, y: 8, w: cw3, h: 44, act: () => runCmd(HOST, c[1]) }); });
+}
+// destaque piscando em sequência: !cor → !chapeu → !turbo → curtidas/seguir (pra chamar atenção)
+function hlWrap(k, x, y, w, h, r, draw) {
+  const T = performance.now() / 1000, step = Math.floor(T / 1.1) % 5, ph = (T / 1.1) % 1;
+  if (step !== k) { draw(); return; }
+  const p = Math.min(1, Math.sin(ph * Math.PI) * 1.4), sc = 1 + p * (k === 3 ? 0.05 : 0.12);
+  ctx.save(); ctx.translate(x + w / 2, y + h / 2); ctx.scale(sc, sc); ctx.translate(-x - w / 2, -y - h / 2);
+  ctx.save(); ctx.shadowColor = '#ffd23f'; ctx.shadowBlur = 40 * p; pill(x - 4, y - 4, w + 8, h + 8, r + 4, `rgba(255,210,63,${0.35 * p})`, null); ctx.restore();
+  draw(); ctx.save(); ctx.globalCompositeOperation = 'lighter'; pill(x, y, w, h, r, `rgba(255,190,40,${0.55 * p})`, null); ctx.restore(); ctx.lineWidth = 7; ctx.strokeStyle = `rgba(255,236,140,${p})`; ctx.beginPath(); ctx.roundRect(x - 3, y - 3, w + 6, h + 6, r + 3); ctx.stroke();
+  ctx.restore();
 }
 function drawGiftRow() {
   const gap = 8, cw = (W - 24 - gap * (GTAB.length - 1)) / GTAB.length, y = 58, h = 66;
@@ -982,7 +994,7 @@ function drawSide() {
   ctx.font = `900 16px ${FONT}`; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.strokeText(`${wins} / ${meta}`, x + w / 2, BOY + 149); ctx.fillStyle = '#fff'; ctx.fillText(`${wins} / ${meta}`, x + w / 2, BOY + 149);
   // embaixo: top presentes, top curtidas e a barra de curtidas + seguir
   const lh = 150, ry = BOY + 182, bh = 212, ly = ry + bh + 12;
-  drawLikes(x, BOY + BS - lh, w, lh);
+  hlWrap(3, x, BOY + BS - lh, w, lh, 20, () => drawLikes(x, BOY + BS - lh, w, lh));
   if (G.demo) { drawDemoPanel(x, ry, w, bh * 2 + 12); return; }
   drawRankBox(x, ry, w, bh, '👑 TOP PRESENTES', 'TOP GIFTERS', [...RANK.values()], P => `🪙 ${Math.round(P.c).toLocaleString('pt-BR')}`, 'rgba(30,14,50,.94)', '#c084fc', ['Mande um presente', 'Send a gift']);
   drawRankBox(x, ly, w, bh, '❤️ TOP CURTIDAS', 'TOP LIKERS', [...LIKERS.values()], P => `❤️ ${Math.round(P.c).toLocaleString('pt-BR')}`, 'rgba(60,8,36,.94)', '#ff4d9d', ['Curta a live', 'Like the live']);
