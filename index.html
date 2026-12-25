@@ -416,6 +416,7 @@ function drawBoom() {
 function banner(t, s, c) { G.banner = { t, s, c, born: G.t }; }
 
 // ================= LIVE / PRESENTES =================
+const ini = n => (Array.from(String(n || '?')).find(c => /[a-z0-9]/i.test(c)) || '?').toUpperCase();
 function shortName(n) { n = String(n || '').trim(); return n.length > 16 ? n.slice(0, 15) + '…' : n; }
 function addApples(u, n, label, gift) {
   if (n <= 0) return;
@@ -620,7 +621,7 @@ function drawWelcome() {
   ctx.save(); ctx.globalAlpha = a; ctx.translate(cx, cy); ctx.scale(sc, sc);
   const t1 = `👋 BEM-VINDO(A), ${WEL.u.name}!`; ctx.font = `900 34px ${FONT}`; const w = Math.min(BS - 30, Math.max(ctx.measureText(t1).width, 520) + 110);
   pill(-w / 2, -58, w, 116, 30, 'rgba(10,40,20,.92)', '#7CFC6A'); const im = img(WEL.u.pic);
-  ctx.save(); ctx.beginPath(); ctx.arc(-w / 2 + 52, 0, 34, 0, 6.283); ctx.clip(); if (im) ctx.drawImage(im, -w / 2 + 18, -34, 68, 68); else { ctx.fillStyle = '#2d6cdf'; ctx.fillRect(-w / 2 + 18, -34, 68, 68); ctx.fillStyle = '#fff'; ctx.font = `900 34px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText((WEL.u.name || '?')[0].toUpperCase(), -w / 2 + 52, 2); } ctx.restore();
+  ctx.save(); ctx.beginPath(); ctx.arc(-w / 2 + 52, 0, 34, 0, 6.283); ctx.clip(); if (im) ctx.drawImage(im, -w / 2 + 18, -34, 68, 68); else { ctx.fillStyle = '#2d6cdf'; ctx.fillRect(-w / 2 + 18, -34, 68, 68); ctx.fillStyle = '#fff'; ctx.font = `900 34px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(ini(WEL.u.name), -w / 2 + 52, 2); } ctx.restore();
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.font = `900 34px ${FONT}`; ctx.fillStyle = '#fff'; ctx.fillText(t1, -w / 2 + 100, -16, w - 120);
   ctx.font = `900 22px ${FONT}`; ctx.fillStyle = '#b9f5c0'; ctx.fillText('digite turbo, cor ou chapeu · comente = +1 🍎', -w / 2 + 100, 24, w - 120);
   ctx.restore();
@@ -918,7 +919,7 @@ function drawToasts() {
     const ax = T.u.demo ? 26 : 88, im = img(T.u.pic);
     if (!T.u.demo) {
     ctx.save(); ctx.beginPath(); ctx.arc(x + 44, y + 40, 28, 0, 6.283); ctx.clip();
-    if (im) ctx.drawImage(im, x + 16, y + 12, 56, 56); else { ctx.fillStyle = '#2d6cdf'; ctx.fillRect(x + 16, y + 12, 56, 56); ctx.fillStyle = '#fff'; ctx.font = `900 30px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText((T.u.name || '?')[0].toUpperCase(), x + 44, y + 42); }
+    if (im) ctx.drawImage(im, x + 16, y + 12, 56, 56); else { ctx.fillStyle = '#2d6cdf'; ctx.fillRect(x + 16, y + 12, 56, 56); ctx.fillStyle = '#fff'; ctx.font = `900 30px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(ini(T.u.name), x + 44, y + 42); }
     ctx.restore(); }
     ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff'; ctx.font = `900 30px ${FONT}`; ctx.fillText(T.u.name, x + ax, y + 28, T.gift ? 380 : 440);
     if (T.gift) {
@@ -964,7 +965,7 @@ function drawDeath() {
     top.forEach((P, k) => {
       const y = 262 + k * 66; pill(-260, y, 520, 56, 28, 'rgba(0,0,0,.5)', ['#ffd23f', '#d9d9d9', '#d08a4a'][k]);
       const im = img(P.u.pic); if (!P.u.demo) { ctx.save(); ctx.beginPath(); ctx.arc(-224, y + 28, 21, 0, 6.283); ctx.clip();
-      if (im) ctx.drawImage(im, -245, y + 7, 42, 42); else { ctx.fillStyle = '#2d6cdf'; ctx.fillRect(-245, y + 7, 42, 42); ctx.fillStyle = '#fff'; ctx.font = `900 22px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText((P.u.name || '?')[0].toUpperCase(), -224, y + 30); }
+      if (im) ctx.drawImage(im, -245, y + 7, 42, 42); else { ctx.fillStyle = '#2d6cdf'; ctx.fillRect(-245, y + 7, 42, 42); ctx.fillStyle = '#fff'; ctx.font = `900 22px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText(ini(P.u.name), -224, y + 30); }
       ctx.restore(); }
       ctx.textAlign = 'left'; ctx.font = `900 26px ${FONT}`; ctx.fillStyle = '#fff'; ctx.fillText(`${k + 1}º ${P.u.name}`, -190, y + 30, 280);
       ctx.textAlign = 'right'; ctx.fillStyle = '#7CFC6A'; ctx.fillText(`${P.n} 🍎`, 245, y + 30); ctx.textAlign = 'center';
@@ -1071,7 +1072,7 @@ function drawRankBox(x, y, w, h, title, en, list, val, bg, border, empty) {
     const ry = y + 54 + i * 52; pill(x + 8, ry, w - 16, 46, 14, i === 0 ? 'rgba(255,210,63,.18)' : 'rgba(255,255,255,.06)', ['#ffd23f', '#d9d9d9', '#d08a4a'][i]);
     ctx.textAlign = 'center'; ctx.font = `22px ${FONT}`; ctx.fillStyle = '#fff'; ctx.fillText(['🥇', '🥈', '🥉'][i], x + 28, ry + 24);
     const im = img(P.pic); ctx.save(); ctx.beginPath(); ctx.arc(x + 62, ry + 23, 16, 0, 6.283); ctx.clip();
-    if (im) ctx.drawImage(im, x + 46, ry + 7, 32, 32); else { ctx.fillStyle = '#2d6cdf'; ctx.fillRect(x + 46, ry + 7, 32, 32); ctx.fillStyle = '#fff'; ctx.font = `900 17px ${FONT}`; ctx.fillText((P.name || '?')[0].toUpperCase(), x + 62, ry + 24); }
+    if (im) ctx.drawImage(im, x + 46, ry + 7, 32, 32); else { ctx.fillStyle = '#2d6cdf'; ctx.fillRect(x + 46, ry + 7, 32, 32); ctx.fillStyle = '#fff'; ctx.font = `900 17px ${FONT}`; ctx.fillText(ini(P.name), x + 62, ry + 24); }
     ctx.restore();
     ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.font = `900 17px ${FONT}`; ctx.fillText(P.name, x + 86, ry + 15, w - 102);
     ctx.fillStyle = '#ffd23f'; ctx.font = `900 15px ${FONT}`; ctx.fillText(val(P), x + 86, ry + 34, w - 102);
