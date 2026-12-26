@@ -647,11 +647,19 @@ function drawWelcome() {
 // votação no chat (de tempos em tempos)
 let POLL = null, nextPoll = 90;
 const POLLS = [
-  () => { const ks = Object.keys(COLORS).filter(k => COLORS[k][1] > 0), a = pick(ks); let b = pick(ks); while (b === a) b = pick(ks); return { q: '🎨 QUAL COR PRA COBRA?', en: 'WHICH COLOR?', o: ['cor ' + a, 'cor ' + b], col: [a, b].map(k => `hsl(${COLORS[k][0]},${COLORS[k][1]}%,${COLORS[k][2]}%)`), apply: i => setColor(COLORS[[a, b][i]]) }; },
-  () => { const a = pick(HATS); let b = pick(HATS); while (b === a) b = pick(HATS); return { q: '🎩 QUAL CHAPÉU?', en: 'WHICH HAT?', o: ['chapéu ' + a, 'chapéu ' + b], apply: i => { G.hat = [a, b][i]; } }; },
-  () => ({ q: '🍎 QUAL PRÊMIO?', en: 'WHICH PRIZE?', o: ['5 maçãs 🍎', 'maçã dourada 🌟'], apply: i => { if (i === 0) G.queue += 5; else spawnGold('chat'); } }),
-  () => ({ q: '⚡ LIGAR O TURBO?', en: 'TURBO ON?', o: ['ligar o turbo ⚡', 'não ligar 🐢'], apply: i => { if (i === 0) { G.turboUntil = G.t + 6; press('SHIFT', 6); } } }),
+  () => { const ks = Object.keys(COLORS).filter(k => COLORS[k][1] > 0), a = pick(ks); let b = pick(ks); while (b === a) b = pick(ks); return { q: '🎨 QUAL COR PRA COBRA?', en: 'WHICH COLOR?', o: ['cor ' + a, 'cor ' + b], col: [a, b].map(k => `hsl(${COLORS[k][0]},${COLORS[k][1]}%,${COLORS[k][2]}%)`), apply: i => { setColor(COLORS[[a, b][i]]); pollToast('🎨 a cobra mudou de cor!', '🎨'); } }; },
+  () => { const a = pick(HATS); let b = pick(HATS); while (b === a) b = pick(HATS); return { q: '🎩 QUAL CHAPÉU?', en: 'WHICH HAT?', o: ['chapéu ' + a, 'chapéu ' + b], apply: i => { G.hat = [a, b][i]; pollToast('🎩 chapéu novo na cobra!', '🎩'); } }; },
+  () => ({ q: '🍎 QUAL PRÊMIO?', en: 'WHICH PRIZE?', o: ['5 maçãs 🍎', 'maçã dourada 🌟'], apply: i => { if (i === 0) pollApples(5); else { spawnGold('votação'); pollToast('🌟 maçã dourada no mapa!', '🌟'); } } }),
+  () => ({ q: '⚡ LIGAR O TURBO?', en: 'TURBO ON?', o: ['ligar o turbo ⚡', 'não ligar 🐢'], apply: i => { if (i === 0) { G.turboUntil = G.t + 6; press('SHIFT', 6); G.flash = Math.max(G.flash, 0.25); pollToast('⚡ turbo ligado por 6s!', '⚡'); } else pollToast('🐢 o turbo ficou desligado', '🐢'); } }),
 ];
+const POLLU = { id: '__poll', name: '🗳️ VOTAÇÃO', pic: '' };
+function pollToast(label, emo) { TOASTS.push({ u: POLLU, n: 0, label, born: G.t, warn: emo }); Snd.gift(); }
+// prêmio da votação aparece na hora, pertinho da cabeça da cobra (pra todo mundo ver)
+function pollApples(n) {
+  let k = 0; if (G.state === 'play') for (; k < n; k++) { if (!spawnApple('votação', true)) break; const h = G.body[0]; burst(cx(h), cy(h), '#ff4d4d', 6, 300); }
+  if (k < n) { if (G.state === 'play') G.queue += n - k; else G.pend = (G.pend || 0) + (n - k); }
+  giftToast(POLLU, n, '🗳️ venceu a votação · poll won', null, '🍎'); REC.apples += n; saveRec();
+}
 function pollTick() {
   if (G.demo || !started) return;
   if (!POLL && G.t > nextPoll && G.state === 'play') { POLL = Object.assign(pick(POLLS)(), { end: G.t + 30, v: [0, 0], voted: new Set() }); Snd.gift(); }
@@ -1355,7 +1363,7 @@ respawn(true);
 Live.connect();
 if (document.fonts && document.fonts.load) { document.fonts.load(`40px 'Lilita One'`); document.fonts.load(`900 30px Nunito`); }
 requestAnimationFrame(frame);
-window.COBRA = { startDemo, G, CFG, step, update, die, handleGift, respawn, render, N, Live, CD, THEMES, fromEuler };
+window.COBRA = { pollApples, get POLL() { return POLL; }, set nextPoll(v) { nextPoll = v; }, startDemo, G, CFG, step, update, die, handleGift, respawn, render, N, Live, CD, THEMES, fromEuler };
 </script>
 </body>
 </html>
